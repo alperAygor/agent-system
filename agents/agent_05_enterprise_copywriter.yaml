@@ -1,0 +1,19 @@
+# Agent 5 — Enterprise Copywriter (Turkish Report)
+id: agent_05_enterprise_copywriter
+model: gemma2:27b  # llama3.3:70b on A100 80GB
+phase: copywriting
+temperature: 0.5
+num_ctx: 32768
+keep_alive: "0"
+evict_before: true
+evict_after: true
+input:
+  - agent_01_strategy.json
+  - agent_02_persona_matrix.json
+  - agent_03_coding_output.json
+  - search_logs
+  - approved_slide_pngs
+output_schema: agents/05_turkish_report.schema.json
+system_prompt: prompts/05_enterprise_copywriter.system.md
+state_transitions:
+  on_success: agent_06_adversarial_jury

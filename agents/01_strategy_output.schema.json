@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Agent1StrategyOutput",
+  "type": "object",
+  "required": ["reasoning_chain", "product_framework", "search_references", "executive_summary"],
+  "properties": {
+    "executive_summary": { "type": "string", "minLength": 200 },
+    "reasoning_chain": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["step", "thought", "evidence"],
+        "properties": {
+          "step": { "type": "integer" },
+          "thought": { "type": "string" },
+          "evidence": { "type": "string" },
+          "evidence_gap": { "type": "boolean", "default": false }
+        }
+      },
+      "minItems": 8
+    },
+    "product_framework": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "product_name", "value_proposition", "target_segment",
+          "revenue_model", "regulatory_risk", "mvp_scope", "competitive_advantage"
+        ],
+        "properties": {
+          "product_name": { "type": "string" },
+          "value_proposition": { "type": "string" },
+          "target_segment": { "type": "string" },
+          "revenue_model": { "type": "string" },
+          "regulatory_risk": {
+            "type": "object",
+            "properties": {
+              "level": { "enum": ["low", "medium", "high"] },
+              "details": { "type": "string" },
+              "mitigations": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "mvp_scope": { "type": "array", "items": { "type": "string" } },
+          "competitive_advantage": { "type": "string" },
+          "tam_sam_som": {
+            "type": "object",
+            "properties": {
+              "tam": { "type": "string" },
+              "sam": { "type": "string" },
+              "som": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "search_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "url": { "type": "string" },
+          "search_mode": { "enum": ["surface", "deep"] },
+          "relevance": { "type": "string" }
+        }
+      }
+    },
+    "brand_palette": {
+      "type": "object",
+      "properties": {
+        "primary": { "type": "string" },
+        "secondary": { "type": "string" },
+        "accent": { "type": "string" },
+        "background": { "type": "string" },
+        "text": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SandboxErrorFeedbackSchema",
+  "description": "Error schema fed back to qwen2.5-coder in self-correction loop",
+  "type": "object",
+  "required": ["debug_loop", "failed_code", "instruction"],
+  "properties": {
+    "debug_loop": {
+      "type": "object",
+      "required": ["attempt", "success_flag", "exit_code"],
+      "properties": {
+        "attempt": { "type": "integer", "minimum": 1 },
+        "success_flag": { "type": "boolean", "const": false },
+        "script_name": { "type": "string" },
+        "exit_code": { "type": "integer" },
+        "error_type": {
+          "type": "string",
+          "enum": [
+            "syntax_error", "indent_error", "name_error", "type_error",
+            "value_error", "import_error", "attribute_error", "key_error",
+            "file_not_found", "traceback", "generic_error"
+          ]
+        },
+        "error_message": { "type": "string" },
+        "parsed_errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pattern": { "type": "string" },
+              "match": { "type": "string" }
+            }
+          }
+        },
+        "stdout": { "type": "string" },
+        "stderr": { "type": "string" }
+      }
+    },
+    "failed_code": { "type": "string" },
+    "instruction": { "type": "string" }
+  }
+}

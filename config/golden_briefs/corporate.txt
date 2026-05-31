@@ -1,0 +1,3 @@
+GÖREV: Q1 satış performans özeti — yönetim kurulu sunumu.
+TESLİMAT: Executive summary, 10 slayt, Python analiz kodu.
+MARKA: #003366, #0066CC

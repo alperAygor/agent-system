@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hackathon Factory — Kontrol Paneli</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <div class="logo-icon">HF</div>
+      <div>
+        <h1>Hackathon Factory</h1>
+        <p>Otonom AI Üretim Paneli</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a class="btn btn-ghost btn-sm" id="link-langfuse" href="#" target="_blank">Langfuse</a>
+      <a class="btn btn-ghost btn-sm" id="link-dify" href="#" target="_blank">Dify</a>
+      <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Yenile</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Sistem Durumu</h2>
+      <div class="status-grid" id="status-grid">
+        <div class="status-item"><div class="name">Yükleniyor...</div></div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Yeni Görev Başlat</h2>
+        <div id="form-alert" class="alert hidden"></div>
+
+        <label for="job-title">Görev Başlığı</label>
+        <input type="text" id="job-title" placeholder="Örn: Garanti BBVA Fintech Hackathon 2026" />
+
+        <label for="workflow-type">Görev Tipi</label>
+        <select id="workflow-type">
+          <option value="hackathon">Hackathon / Vaka Yarışması</option>
+          <option value="corporate">Kurumsal İş Akışı</option>
+        </select>
+
+        <label for="job-brief">Görev Açıklaması (Brief)</label>
+        <div class="links-row" style="margin-bottom:0.5rem;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="applyTemplate('hackathon')">Hackathon şablonu</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="applyTemplate('corporate')">Kurumsal şablon</button>
+        </div>
+        <textarea id="job-brief" placeholder="Yarışma görevini veya kurumsal talebinizi buraya yazın. Değerlendirme kriterleri, teslim formatları ve kısıtları ekleyin..."></textarea>
+
+        <label>Dosya Yükle (PDF, CSV, XLSX, TXT)</label>
+        <div class="file-drop" id="file-drop">
+          Dosyaları sürükleyin veya tıklayın
+          <input type="file" id="file-input" multiple accept=".pdf,.csv,.xlsx,.xls,.txt,.md" hidden />
+        </div>
+        <div id="file-list" style="font-size:0.85rem;color:var(--muted);margin-bottom:1rem;"></div>
+
+        <div id="password-group" class="hidden">
+          <label for="job-password">Panel Parolası</label>
+          <input type="password" id="job-password" placeholder="FACTORY_UI_PASSWORD" />
+        </div>
+
+        <button class="btn btn-primary" id="start-btn" onclick="startJob()">Görevi Başlat</button>
+      </section>
+
+      <section class="card">
+        <h2>Aktif Görev</h2>
+        <div id="no-active" style="color:var(--muted);font-size:0.9rem;">Henüz aktif görev yok.</div>
+        <div id="active-job" class="hidden">
+          <div style="font-weight:600;margin-bottom:0.5rem;" id="active-title"></div>
+          <div class="progress-wrap">
+            <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+            <div class="progress-label">
+              <span id="progress-phase">—</span>
+              <span id="progress-pct">0%</span>
+            </div>
+          </div>
+          <ul class="phase-list" id="phase-list"></ul>
+          <div id="rag-banner" class="alert alert-success hidden" style="margin-top:0.75rem;font-size:0.85rem;"></div>
+          <div id="quality-summary" class="quality-summary hidden"></div>
+          <div class="log-box" id="log-box" style="margin-top:1rem;"></div>
+          <div class="links-row" style="margin-top:1rem;">
+            <button class="btn btn-ghost btn-sm hidden" id="cancel-btn" onclick="cancelActiveJob()">İptal Et</button>
+            <button class="btn btn-accent btn-sm hidden" id="download-btn" onclick="downloadJob(activeJobId)">ZIP İndir</button>
+            <a class="btn btn-ghost btn-sm hidden" id="trace-link" href="#" target="_blank">Langfuse Trace</a>
+          </div>
+          <div id="preview-section" class="hidden" style="margin-top:1rem;">
+            <h3 style="font-size:0.9rem;margin-bottom:0.5rem;">Önizleme</h3>
+            <div id="preview-links" class="links-row" style="margin-bottom:0.5rem;"></div>
+            <div id="preview-md" class="preview-md log-box" style="max-height:220px;overflow:auto;"></div>
+            <div id="preview-gallery" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Geçmiş Görevler</h2>
+      <table class="jobs-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Başlık</th>
+            <th>Tip</th>
+            <th>Durum</th>
+            <th>İlerleme</th>
+            <th>İşlem</th>
+          </tr>
+        </thead>
+        <tbody id="jobs-body">
+          <tr><td colspan="6" style="color:var(--muted)">Yükleniyor...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

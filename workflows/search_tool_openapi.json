@@ -1,0 +1,82 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Hackathon Factory Search Tool",
+    "version": "1.0.0",
+    "description": "Dual-mode web search for Agent 1 strategy research"
+  },
+  "servers": [
+    { "url": "http://search_tool:8090" }
+  ],
+  "paths": {
+    "/search": {
+      "post": {
+        "operationId": "webSearch",
+        "summary": "Execute surface or deep web search",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["query", "mode"],
+                "properties": {
+                  "query": { "type": "string", "description": "Search query" },
+                  "mode": {
+                    "type": "string",
+                    "enum": ["surface", "deep"],
+                    "description": "surface=market scan, deep=regulatory/technical"
+                  },
+                  "language": { "type": "string", "default": "tr-TR" },
+                  "max_results": { "type": "integer", "default": 10 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "query": { "type": "string" },
+                    "mode": { "type": "string" },
+                    "total": { "type": "integer" },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": { "type": "string" },
+                          "url": { "type": "string" },
+                          "snippet": { "type": "string" },
+                          "relevance_score": { "type": "number" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dual_search": {
+      "post": {
+        "operationId": "dualSearch",
+        "summary": "Run surface + deep search in one call",
+        "parameters": [
+          { "name": "query", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "language", "in": "query", "schema": { "type": "string", "default": "tr-TR" } }
+        ],
+        "responses": {
+          "200": { "description": "Combined surface and deep results" }
+        }
+      }
+    }
+  }
+}

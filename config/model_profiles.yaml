@@ -1,0 +1,16 @@
+profiles:
+  4090-fast:
+    OLLAMA_COPYWRITER_MODEL: gemma2:27b
+    OLLAMA_PERSONA_MODEL: gemma2:27b
+    CRITIC_ENABLED: "false"
+    CRITIC_STRICT: "false"
+  4090-quality:
+    OLLAMA_COPYWRITER_MODEL: gemma2:27b
+    OLLAMA_PERSONA_MODEL: gemma2:27b
+    CRITIC_ENABLED: "true"
+    CRITIC_STRICT: "true"
+  a100-full:
+    OLLAMA_COPYWRITER_MODEL: llama3.3:70b
+    OLLAMA_PERSONA_MODEL: llama3.3:70b
+    CRITIC_ENABLED: "true"
+    CRITIC_STRICT: "true"

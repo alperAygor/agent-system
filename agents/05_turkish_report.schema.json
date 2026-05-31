@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Agent5TurkishReport",
+  "type": "object",
+  "required": ["title", "full_report_markdown", "word_count", "sections", "bibliography"],
+  "properties": {
+    "title": { "type": "string" },
+    "word_count": { "type": "integer", "minimum": 8000 },
+    "full_report_markdown": { "type": "string", "minLength": 40000 },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "section_number": { "type": "integer" },
+          "section_title": { "type": "string" },
+          "word_count": { "type": "integer" }
+        }
+      }
+    },
+    "bibliography": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "citation": { "type": "string" },
+          "url": { "type": "string" },
+          "access_date": { "type": "string" }
+        }
+      }
+    },
+    "executive_summary_tr": { "type": "string" }
+  }
+}

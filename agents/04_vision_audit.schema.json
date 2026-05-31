@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Agent4VisionAudit",
+  "type": "object",
+  "required": ["overall_pass", "slides_audited", "issues", "summary"],
+  "properties": {
+    "overall_pass": { "type": "boolean" },
+    "slides_audited": { "type": "integer" },
+    "summary": { "type": "string" },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["slide_number", "severity", "category", "description", "fix_instruction"],
+        "properties": {
+          "slide_number": { "type": "integer" },
+          "severity": { "enum": ["critical", "warning", "info"] },
+          "category": {
+            "enum": ["text_overflow", "text_overlap", "contrast", "brand_color",
+                     "layout_density", "alignment", "empty_slide", "chart_readability"]
+          },
+          "description": { "type": "string" },
+          "fix_instruction": { "type": "string" },
+          "wcag_contrast_ratio": { "type": "number" }
+        }
+      }
+    },
+    "brand_compliance_score": { "type": "number", "minimum": 0, "maximum": 10 },
+    "readability_score": { "type": "number", "minimum": 0, "maximum": 10 }
+  }
+}

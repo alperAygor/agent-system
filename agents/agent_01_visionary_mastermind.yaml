@@ -1,0 +1,21 @@
+# Agent 1 — Visionary Mastermind & Regulatory Critic
+id: agent_01_visionary_mastermind
+model: deepseek-r1:14b
+phase: strategy
+temperature: 0.4
+num_ctx: 16384
+tools:
+  - search_tool_dual
+  - search_tool_surface
+  - search_tool_deep
+keep_alive: "0"
+evict_before: true
+evict_after: true
+input:
+  - competition_brief.txt
+  - uploaded_pdfs (knowledge base)
+output_schema: agents/01_strategy_output.schema.json
+system_prompt: prompts/01_visionary_mastermind.system.md
+state_transitions:
+  on_success: agent_02_synthetic_user_panel
+  on_failure: retry_with_expanded_search

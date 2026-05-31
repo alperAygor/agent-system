@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Agent2PersonaMatrix",
+  "type": "object",
+  "required": ["personas", "cross_persona_insights", "prioritized_design_changes"],
+  "properties": {
+    "personas": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "persona_id", "name", "age", "profile_summary",
+          "product_evaluations", "top_friction_points", "design_demands"
+        ],
+        "properties": {
+          "persona_id": { "enum": ["A", "B", "C"] },
+          "name": { "type": "string" },
+          "age": { "type": "integer" },
+          "profile_summary": { "type": "string" },
+          "product_evaluations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "product_name", "desirability_score", "usability_score",
+                "trust_score", "adoption_likelihood", "friction_points"
+              ],
+              "properties": {
+                "product_name": { "type": "string" },
+                "desirability_score": { "type": "number", "minimum": 1, "maximum": 10 },
+                "usability_score": { "type": "number", "minimum": 1, "maximum": 10 },
+                "trust_score": { "type": "number", "minimum": 1, "maximum": 10 },
+                "adoption_likelihood": { "enum": ["high", "medium", "low"] },
+                "friction_points": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "minItems": 2
+                }
+              }
+            }
+          },
+          "top_friction_points": { "type": "array", "items": { "type": "string" } },
+          "design_demands": { "type": "array", "items": { "type": "string" }, "minItems": 3 }
+        }
+      }
+    },
+    "cross_persona_insights": { "type": "array", "items": { "type": "string" } },
+    "prioritized_design_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "priority": { "enum": ["P0", "P1", "P2"] },
+          "change": { "type": "string" },
+          "affected_personas": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+# Agent 4 — Visual Quality Auditor (Vision LMM)
+id: agent_04_visual_auditor
+model: llama3.2-vision:latest
+phase: vision
+temperature: 0.1
+multimodal: true
+keep_alive: "0"
+evict_before: true
+evict_after: true
+input:
+  - slide_png_paths from agent_03
+  - brand_palette from agent_01
+output_schema: agents/04_vision_audit.schema.json
+system_prompt: prompts/04_visual_auditor.system.md
+feedback_loop:
+  on_fail: agent_03_quant_data_scientist
+  max_retries: 5
+state_transitions:
+  on_pass: agent_05_enterprise_copywriter

@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Agent3CodingOutput",
+  "type": "object",
+  "required": ["scripts", "pptx_path", "slide_png_paths", "analysis_summary"],
+  "properties": {
+    "analysis_summary": {
+      "type": "object",
+      "properties": {
+        "datasets_analyzed": { "type": "array", "items": { "type": "string" } },
+        "key_findings": { "type": "array", "items": { "type": "string" } },
+        "statistical_metrics": { "type": "object" }
+      }
+    },
+    "scripts": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "code", "expected_outputs"],
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "code": { "type": "string" },
+          "expected_outputs": { "type": "array", "items": { "type": "string" } },
+          "execution_result": { "type": "object" }
+        }
+      }
+    },
+    "pptx_path": { "type": "string" },
+    "slide_png_paths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "slide_count": { "type": "integer", "minimum": 10 }
+  }
+}

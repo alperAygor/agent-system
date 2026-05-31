@@ -1,0 +1,28 @@
+{
+  "run_id": "golden_fixture",
+  "workflow_type": "corporate",
+  "version": "v3.2",
+  "skip_llm": true,
+  "phases": {
+    "strategy": {},
+    "coding": {},
+    "copywriting": {}
+  },
+  "quality_gates": {
+    "vision": {"passed": true, "attempts": 1, "dry_run": true},
+    "strategy_critic": {"pass": true, "skipped": true},
+    "report_critic": {"pass": true, "skipped": true},
+    "persona_skipped": true,
+    "jury_skipped": true
+  },
+  "search_degraded": false,
+  "rag_indexed_chunks": 0,
+  "rag_index_stats": {
+    "new_chunks": 0,
+    "changed_files": 0,
+    "total_files": 2,
+    "skipped_unchanged": 2
+  },
+  "completed_at": "2026-05-31T12:00:00+00:00",
+  "output_dir": "/factory-data/outputs/golden_fixture"
+}

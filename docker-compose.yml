@@ -1,0 +1,384 @@
+# =============================================================================
+# Hackathon Factory v3 — Hardened Docker Compose
+# Dify + MCP Gateway + Langfuse + Qdrant + SearXNG + Sandbox
+# =============================================================================
+
+x-shared-env: &shared-api-worker-env
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  SECRET_KEY: ${SECRET_KEY}
+  DEPLOY_ENV: ${DEPLOY_ENV:-PRODUCTION}
+  DEBUG: ${DEBUG:-false}
+  FLASK_DEBUG: ${FLASK_DEBUG:-false}
+  MIGRATION_ENABLED: "true"
+  DB_USERNAME: ${DB_USERNAME}
+  DB_PASSWORD: ${DB_PASSWORD}
+  DB_HOST: ${DB_HOST:-db}
+  DB_PORT: ${DB_PORT:-5432}
+  DB_DATABASE: ${DB_DATABASE:-dify}
+  REDIS_HOST: ${REDIS_HOST:-redis}
+  REDIS_PORT: ${REDIS_PORT:-6379}
+  REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+  REDIS_DB: ${REDIS_DB:-0}
+  CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+  VECTOR_STORE: ${VECTOR_STORE:-qdrant}
+  QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+  QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+  WEAVIATE_ENDPOINT: ${WEAVIATE_ENDPOINT:-http://weaviate:8080}
+  WEAVIATE_API_KEY: ${WEAVIATE_API_KEY}
+  CODE_EXECUTION_ENDPOINT: ${CODE_EXECUTION_ENDPOINT:-http://sandbox:8194}
+  CODE_EXECUTION_API_KEY: ${CODE_EXECUTION_API_KEY}
+  CODE_MAX_NUMBER: ${CODE_MAX_NUMBER:-10}
+  CODE_MIN_NUMBER: ${CODE_MIN_NUMBER:-1}
+  CODE_MAX_DEPTH: ${CODE_MAX_DEPTH:-5}
+  SSRF_PROXY_HTTP_URL: ${SSRF_PROXY_HTTP_URL:-http://ssrf_proxy:3128}
+  SSRF_PROXY_HTTPS_URL: ${SSRF_PROXY_HTTPS_URL:-http://ssrf_proxy:3128}
+  STORAGE_TYPE: ${STORAGE_TYPE:-local}
+  STORAGE_LOCAL_PATH: /app/api/storage
+  FILES_URL: ${FILES_URL:-http://127.0.0.1:5001}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+  SEARXNG_BASE_URL: ${SEARXNG_BASE_URL:-http://searxng:8080}
+  MCP_GATEWAY_URL: ${MCP_GATEWAY_URL:-http://mcp_gateway:8100}
+  LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+  LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+  LANGFUSE_HOST: ${LANGFUSE_HOST:-http://langfuse:3000}
+
+services:
+  api:
+    image: langgenius/dify-api:0.15.3
+    restart: always
+    environment:
+      <<: *shared-api-worker-env
+      MODE: api
+      SENTRY_DSN: ""
+      PLUGIN_MAX_PACKAGE_SIZE: "52428800"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - dify_storage:/app/api/storage
+      - factory_data:/factory-data
+      - mcp_workspace:/mcp-workspace
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      qdrant:
+        condition: service_started
+    ports:
+      - "5001:5001"
+    networks:
+      - hackathon-net
+
+  worker:
+    image: langgenius/dify-api:0.15.3
+    restart: always
+    environment:
+      <<: *shared-api-worker-env
+      MODE: worker
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - dify_storage:/app/api/storage
+      - factory_data:/factory-data
+      - mcp_workspace:/mcp-workspace
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - hackathon-net
+
+  web:
+    image: langgenius/dify-web:0.15.3
+    restart: always
+    environment:
+      CONSOLE_API_URL: ""
+      APP_API_URL: ""
+      SENTRY_DSN: ""
+    ports:
+      - "80:3000"
+    networks:
+      - hackathon-net
+
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dify}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-dify}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dify} -d ${POSTGRES_DB:-dify}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - hackathon-net
+
+  redis:
+    image: redis:6-alpine
+    restart: always
+    command: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    networks:
+      - hackathon-net
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.5
+    restart: always
+    environment:
+      QDRANT__SERVICE__GRPC_PORT: 6334
+    volumes:
+      - qdrant_data:/qdrant/storage
+    ports:
+      - "6333:6333"
+    networks:
+      - hackathon-net
+
+  weaviate:
+    image: semitechnologies/weaviate:1.19.0
+    restart: always
+    profiles: ["weaviate"]
+    environment:
+      QUERY_DEFAULTS_LIMIT: 25
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
+      PERSISTENCE_DATA_PATH: /var/lib/weaviate
+      DEFAULT_VECTORIZER_MODULE: none
+      CLUSTER_HOSTNAME: node1
+      AUTHENTICATION_APIKEY_ENABLED: "true"
+      AUTHENTICATION_APIKEY_ALLOWED_KEYS: ${WEAVIATE_API_KEY}
+      AUTHENTICATION_APIKEY_USERS: admin
+    volumes:
+      - weaviate_data:/var/lib/weaviate
+    networks:
+      - hackathon-net
+
+  sandbox:
+    image: langgenius/dify-sandbox:0.2.10
+    restart: always
+    environment:
+      API_KEY: ${CODE_EXECUTION_API_KEY}
+      GIN_MODE: release
+      WORKER_TIMEOUT: 300
+      ENABLE_NETWORK: "true"
+      HTTP_PROXY: http://ssrf_proxy:3128
+      HTTPS_PROXY: http://ssrf_proxy:3128
+    volumes:
+      - sandbox_deps:/dependencies
+      - factory_data:/factory-data
+      - mcp_workspace:/mcp-workspace
+      - ./config/sandbox/requirements.txt:/dependencies/python-requirements.txt:ro
+    ports:
+      - "8194:8194"
+    networks:
+      - hackathon-net
+
+  ssrf_proxy:
+    image: ubuntu/squid:latest
+    restart: always
+    volumes:
+      - ./config/sandbox/squid.conf:/etc/squid/squid.conf:ro
+    networks:
+      - hackathon-net
+
+  searxng:
+    image: searxng/searxng:latest
+    restart: always
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+    volumes:
+      - ./config/searxng/settings.yml:/etc/searxng/settings.yml:ro
+      - searxng_data:/etc/searxng
+    ports:
+      - "8080:8080"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+    networks:
+      - hackathon-net
+
+  search_tool:
+    build:
+      context: ./config/search_tool
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      SEARXNG_URL: http://searxng:8080
+      CACHE_DIR: /cache
+      MAX_RESULTS: 10
+    volumes:
+      - search_cache:/cache
+    ports:
+      - "8090:8090"
+    depends_on:
+      - searxng
+    networks:
+      - hackathon-net
+
+  # ---------------------------------------------------------------------------
+  # MCP Gateway — Filesystem + GitHub MCP servers (HTTP bridge for Dify/Orchestrator)
+  # ---------------------------------------------------------------------------
+  mcp_gateway:
+    build:
+      context: ./config/mcp-gateway
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      MCP_ROOT: /factory-data
+      MCP_WORKSPACE: /mcp-workspace
+      MCP_API_KEY: ${MCP_GATEWAY_API_KEY}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_OWNER: ${GITHUB_OWNER:-}
+      GITHUB_REPO: ${GITHUB_REPO:-hackathon-factory-output}
+      GITHUB_DEFAULT_BRANCH: ${GITHUB_DEFAULT_BRANCH:-main}
+      ALLOWED_WRITE_EXTENSIONS: .py,.pptx,.png,.csv,.json,.md,.txt,.xlsx
+    volumes:
+      - factory_data:/factory-data
+      - mcp_workspace:/mcp-workspace
+    ports:
+      - "8100:8100"
+    networks:
+      - hackathon-net
+
+  # ---------------------------------------------------------------------------
+  # Langfuse Observability Stack
+  # ---------------------------------------------------------------------------
+  langfuse-db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: ${LANGFUSE_DB_PASSWORD:-langfuse_secure_2026}
+      POSTGRES_DB: langfuse
+    volumes:
+      - langfuse_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langfuse -d langfuse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - hackathon-net
+
+  langfuse:
+    image: langfuse/langfuse:2
+    restart: always
+    depends_on:
+      langfuse-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://langfuse:${LANGFUSE_DB_PASSWORD:-langfuse_secure_2026}@langfuse-db:5432/langfuse
+      NEXTAUTH_URL: ${LANGFUSE_NEXTAUTH_URL:-http://127.0.0.1:3000}
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET}
+      SALT: ${LANGFUSE_SALT}
+      ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY}
+      TELEMETRY_ENABLED: "false"
+      LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "true"
+      LANGFUSE_INIT_ORG_ID: hackathon-factory
+      LANGFUSE_INIT_ORG_NAME: HackathonFactory
+      LANGFUSE_INIT_PROJECT_ID: factory-pipeline
+      LANGFUSE_INIT_PROJECT_NAME: FactoryPipeline
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY}
+      LANGFUSE_INIT_USER_EMAIL: admin@hackathon.local
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-LangfuseAdmin2026!}
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "3000:3000"
+    networks:
+      - hackathon-net
+
+  nginx:
+    image: nginx:alpine
+    restart: always
+    volumes:
+      - ./config/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./config/nginx/certs:/etc/nginx/certs:ro
+    ports:
+      - "443:443"
+    depends_on:
+      - web
+      - api
+      - langfuse
+      - factory_ui
+    networks:
+      - hackathon-net
+
+  # ---------------------------------------------------------------------------
+  # Factory Web UI — Kullanıcı kontrol paneli
+  # ---------------------------------------------------------------------------
+  factory_ui:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      FACTORY_ROOT: /opt/hackathon-factory
+      FACTORY_UI_PASSWORD: ${FACTORY_UI_PASSWORD:-}
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      DIFY_API_URL: http://api:5001
+      MCP_GATEWAY_URL: http://mcp_gateway:8100
+      MCP_GATEWAY_API_KEY: ${MCP_GATEWAY_API_KEY}
+      CODE_EXECUTION_ENDPOINT: http://sandbox:8194
+      CODE_EXECUTION_API_KEY: ${CODE_EXECUTION_API_KEY}
+      SEARCH_TOOL_URL: http://search_tool:8090
+      QDRANT_URL: http://qdrant:6333
+      LANGFUSE_HOST: http://langfuse:3000
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+      PUBLIC_LANGFUSE_URL: ${PUBLIC_LANGFUSE_URL:-http://127.0.0.1:3000}
+      PUBLIC_DIFY_URL: ${PUBLIC_DIFY_URL:-http://127.0.0.1:80}
+      GPU_VRAM_GB: ${GPU_VRAM_GB:-24}
+      PIPELINE_MAX_VISION_RETRIES: ${PIPELINE_MAX_VISION_RETRIES:-5}
+      PIPELINE_MAX_CODE_RETRIES: ${PIPELINE_MAX_CODE_RETRIES:-5}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - factory_data:/opt/hackathon-factory/data
+      - ./orchestrator:/opt/hackathon-factory/orchestrator:ro
+    ports:
+      - "8888:8888"
+    depends_on:
+      - api
+      - sandbox
+      - mcp_gateway
+      - search_tool
+      - qdrant
+      - langfuse
+    networks:
+      - hackathon-net
+
+volumes:
+  postgres_data:
+  redis_data:
+  qdrant_data:
+  weaviate_data:
+  dify_storage:
+  sandbox_deps:
+  searxng_data:
+  search_cache:
+  langfuse_db_data:
+  mcp_workspace:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${FACTORY_ROOT:-/opt/hackathon-factory}/data/outputs/mcp_workspace
+  factory_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${FACTORY_ROOT:-/opt/hackathon-factory}/data
+
+networks:
+  hackathon-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

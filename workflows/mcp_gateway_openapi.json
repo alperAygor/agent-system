@@ -1,0 +1,114 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Hackathon Factory MCP Gateway",
+    "version": "3.0.0"
+  },
+  "servers": [{ "url": "http://mcp_gateway:8100" }],
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Api-Key"
+      }
+    }
+  },
+  "security": [{ "ApiKeyAuth": [] }],
+  "paths": {
+    "/mcp/filesystem/write_file": {
+      "post": {
+        "operationId": "mcpWriteFile",
+        "summary": "Write file to MCP shared volume",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["path", "content"],
+                "properties": {
+                  "path": { "type": "string", "description": "Relative path under /factory-data" },
+                  "content": { "type": "string" },
+                  "workspace": { "type": "string", "enum": ["factory", "workspace"], "default": "factory" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "File written" } }
+      }
+    },
+    "/mcp/filesystem/read_file": {
+      "post": {
+        "operationId": "mcpReadFile",
+        "summary": "Read file from MCP shared volume",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["path"],
+                "properties": { "path": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "File content" } }
+      }
+    },
+    "/mcp/filesystem/list_directory": {
+      "post": {
+        "operationId": "mcpListDirectory",
+        "summary": "List MCP volume directory",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": { "type": "string", "default": "." },
+                  "recursive": { "type": "boolean", "default": false }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Directory listing" } }
+      }
+    },
+    "/mcp/github/push_files": {
+      "post": {
+        "operationId": "mcpGitHubPush",
+        "summary": "Push files to GitHub repository",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["files", "commit_message"],
+                "properties": {
+                  "branch": { "type": "string" },
+                  "commit_message": { "type": "string" },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": { "type": "string" },
+                        "content": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Files pushed" } }
+      }
+    }
+  }
+}

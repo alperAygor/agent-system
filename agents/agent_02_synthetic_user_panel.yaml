@@ -1,0 +1,25 @@
+# Agent 2 — Synthetic User Panel (3 parallel personas)
+id: agent_02_synthetic_user_panel
+model: gemma2:27b  # llama3.3:70b on A100 80GB
+phase: persona
+temperature: 0.7
+num_ctx: 8192
+parallel_personas:
+  - id: A
+    name: "Ayşe Teyze"
+    age: 65
+  - id: B
+    name: "Can"
+    age: 20
+  - id: C
+    name: "Mehmet Bey"
+    age: 38
+keep_alive: "0"
+evict_before: true
+evict_after: true
+input:
+  - agent_01_strategy.json
+output_schema: agents/02_persona_matrix.schema.json
+system_prompt: prompts/02_synthetic_user_panel.system.md
+state_transitions:
+  on_success: agent_03_quant_data_scientist

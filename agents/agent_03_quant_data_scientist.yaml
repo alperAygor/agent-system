@@ -1,0 +1,37 @@
+# Agent 3 — Quant Data Scientist & Slide Architect (MCP + Debug Loop)
+id: agent_03_quant_data_scientist
+model: qwen2.5-coder:32b
+phase: coding
+temperature: 0.2
+num_ctx: 32768
+sandbox: true
+sandbox_endpoint: http://sandbox:8194
+mcp_tools:
+  - mcpWriteFile
+  - mcpReadFile
+  - mcpListDirectory
+  - mcpGitHubPush
+mcp_gateway: http://mcp_gateway:8100
+mcp_volume: /factory-data
+debug_loop:
+  enabled: true
+  max_retries: 5
+  error_schema: agents/sandbox_error_feedback.schema.json
+  implementation: orchestrator/sandbox_debug_loop.py
+langfuse_span: agent_03_coding
+keep_alive: "0"
+evict_before: true
+evict_after: true
+input:
+  - agent_01_strategy.json
+  - agent_02_persona_matrix.json
+  - competition_datasets (uploads/*.csv)
+  - rag_context (qdrant retrieval)
+output_schema: agents/03_coding_output.schema.json
+system_prompt: prompts/03_quant_data_scientist.system.md
+reference_scripts:
+  - scripts/data_analyzer.py
+  - scripts/slide_builder.py
+state_transitions:
+  on_success: agent_04_visual_auditor
+  on_sandbox_error: debug_loop_retry_max_5

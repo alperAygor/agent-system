@@ -1,0 +1,16 @@
+# Agent 6 — Adversarial Jury Simulator
+id: agent_06_adversarial_jury
+model: deepseek-r1:14b
+phase: jury
+temperature: 0.6
+num_ctx: 16384
+keep_alive: "0"
+evict_before: true
+evict_after: true
+input:
+  - agent_05_turkish_report.json
+  - agent_03_pptx_structure
+output_schema: agents/06_jury_defense.schema.json
+system_prompt: prompts/06_adversarial_jury.system.md
+state_transitions:
+  on_success: pipeline_complete
